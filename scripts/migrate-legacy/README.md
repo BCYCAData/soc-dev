@@ -11,8 +11,17 @@ monolithic `profile` schema) into the new decomposed schema. Re-runnable; contai
   `user_profile`, `user_postal_address`, `user_communities`, `community_<slug>_profile`,
   `property_profile`, `property_agent`, `user_properties`, `user_property_profile_join`,
   `user_roles`. Idempotent (truncates what it owns, then rebuilds).
+- **`drift_check.sql`** — read-only report run against **old prod** before a load: users added
+  since the last run, expected `property_profile` / sentinel counts to validate the load against,
+  `custom_address` rows the seed migrations don't cover, reference tables edited on old prod after
+  the dev copy, and any public table no part of this plan accounts for. Counts and reference data
+  only (no PII). Update its `baseline` CTE after each real load.
 
 ## Procedure (dry run on the local stack, then new prod)
+
+0. **Check drift** on old prod: `psql "$OLD_PROD_DB_URL" -f drift_check.sql` (or paste it into the
+   Dashboard SQL editor). Seed any `NEEDS SEED` custom_address rows via a new migration first
+   (pattern: `20261030070000_custom_address_seed_id10.sql`), and use the section 2 counts in step 4.
 
 1. **Export old prod** (access token only, no DB password needed):
 
