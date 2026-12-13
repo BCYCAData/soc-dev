@@ -2,7 +2,13 @@ import { AuthApiError } from '@supabase/supabase-js';
 import { fail, isRedirect, redirect, type Actions } from '@sveltejs/kit';
 import { isEmailAllowed } from '$lib/server/auth/dev-config';
 
-import { PUBLIC_GEOSCAPE_ADDRESS_API_KEY } from '$env/static/public';
+import {
+	validationResult,
+	snapshot,
+	registrationClient,
+	ReferenceError
+} from '$lib/server/reference';
+import type { ValidatedAddress } from '$lib/server/reference/workflow';
 import { logSignUpSignInError } from '$lib/server/errorLogging';
 import { SITE_URL } from '$lib/constants';
 
@@ -16,16 +22,7 @@ interface ValidateActionResponse {
 	};
 }
 
-interface AddressValidationResponse {
-	principaladdresssiteoid: string;
-	validaddressstreet: string;
-	validaddresssuburb: string;
-	validaddresspostcode: string;
-	searchaddressstreet: string;
-	searchaddresssuburb: string;
-	community: string;
-	status: number;
-}
+type AddressValidationResponse = ValidatedAddress;
 
 export const actions = {
 	validate: async ({ request, locals: { supabase } }): Promise<ValidateActionResponse> => {
@@ -36,14 +33,10 @@ export const actions = {
 			request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown';
 		const userAgent = request.headers.get('user-agent') || 'unknown';
 
-		const { data: validationData, error: validationError } = await supabase.rpc(
-			'get_addresspoint_from_address',
-			{
-				address_text: searchaddressstreet,
-				given_suburb: searchaddresssuburb,
-				out_srid_value: 7844,
-				api_key: PUBLIC_GEOSCAPE_ADDRESS_API_KEY
-			}
+		const { data: validationData, error: validationError } = await validationResult(
+			supabase,
+			searchaddressstreet,
+			searchaddresssuburb
 		);
 
 		if (validationError) {
@@ -60,7 +53,7 @@ export const actions = {
 			});
 			return {
 				success: false,
-				message: 'Failed to validate address',
+				message: validationError.message,
 				errors: {
 					streetaddress: searchaddressstreet,
 					suburb: searchaddresssuburb
@@ -83,7 +76,18 @@ export const actions = {
 		const email = formData.get('email')?.toString();
 		const password = formData.get('password')?.toString();
 		const apiDataJson = formData.get('apiDatajson')?.toString() ?? '{}';
-		const userMetadata = JSON.parse(apiDataJson) as AddressValidationResponse;
+		let userMetadata: AddressValidationResponse;
+		try {
+			userMetadata = JSON.parse(apiDataJson);
+			if (
+				!userMetadata ||
+				typeof userMetadata.searchaddressstreet !== 'string' ||
+				typeof userMetadata.searchaddresssuburb !== 'string'
+			)
+				throw new Error('Invalid address');
+		} catch {
+			return fail(400, { success: false, message: 'Please validate your address again.' });
+		}
 		let redirectType = 'signup';
 		try {
 			if (!email || !password) {
@@ -120,19 +124,28 @@ export const actions = {
 				throw redirect(303, '/auth/redirect/email-not-allowed');
 			}
 
+			// Revalidate submitted text. Browser-posted IDs, community and geometry are ignored.
+			const registration = await snapshot(
+				supabase,
+				userMetadata.searchaddressstreet,
+				userMetadata.searchaddresssuburb
+			);
+			userMetadata = registration.address;
+			const { data: ticket, error: ticketError } = await registrationClient().rpc(
+				'prepare_reference_registration',
+				{
+					p_email: email,
+					p_snapshot: registration.snapshot
+				}
+			);
+			if (ticketError || !ticket)
+				throw new ReferenceError('Registration is temporarily unavailable.');
+
 			const { data: signupData, error: signUpError } = await supabase.auth.signUp({
 				email,
 				password,
 				options: {
-					data: {
-						principaladdresssiteoid: userMetadata.principaladdresssiteoid,
-						validaddressstreet: userMetadata.validaddressstreet,
-						validaddresssuburb: userMetadata.validaddresssuburb,
-						validaddresspostcode: userMetadata.validaddresspostcode,
-						searchaddressstreet: userMetadata.searchaddressstreet,
-						searchaddresssuburb: userMetadata.searchaddresssuburb,
-						community: userMetadata.community
-					},
+					data: { reference_registration_token: ticket },
 					emailRedirectTo: `${SITE_URL}/auth/redirect/signup/personal-profile-form/`
 				}
 			});
@@ -190,6 +203,9 @@ export const actions = {
 			if (isRedirect(err)) {
 				throw err;
 			}
+			if (err instanceof ReferenceError) {
+				return fail(err.status, { success: false, message: err.message, data: userMetadata });
+			}
 			const catchError = err as Error;
 			await logSignUpSignInError(supabase, {
 				errorType: 'UNEXPECTED_ERROR',
@@ -200,7 +216,8 @@ export const actions = {
 				status: 500,
 				metadata: {
 					email: formData.get('email')?.toString() || 'unknown',
-					formData: Object.fromEntries(formData)
+					searchaddressstreet: userMetadata.searchaddressstreet,
+					searchaddresssuburb: userMetadata.searchaddresssuburb
 				},
 				table: 'signup_errors'
 			});

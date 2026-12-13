@@ -5,7 +5,6 @@
 	import { Accordion } from '@skeletonlabs/skeleton-svelte';
 	import CustomAddressesTable from '$components/form/tables/CustomAddressesTable.svelte';
 	import CustomAddressValidationForm from '$components/form/custom-addresses/CustomAddressValidationForm.svelte';
-	import MatchCodesDisplay from '$components/page/tabs/addresses/MatchCodesDisplay.svelte';
 	import HelpBadge from '$components/page/HelpBadge.svelte';
 
 	import type { CustomAddress } from '$lib/form.types';
@@ -185,12 +184,9 @@
 								</div>
 
 								<div>
-									<MatchCodesDisplay
-										matchType={validatedData[0].geocoder_result.matchType}
-										matchQuality={validatedData[0].geocoder_result.matchQuality}
-										matchScore={validatedData[0].geocoder_result.matchScore}
-										matchcodes={validatedData[0].matchcodes}
-									/>
+									<div class="bg-success-100 text-success-800 rounded p-3" role="status">
+										{validatedData[0].found_in_custom ? 'Curated address' : 'Exact G-NAF match'}
+									</div>
 								</div>
 							</div>
 
@@ -214,11 +210,7 @@
 								/>
 								<input type="hidden" name="community" value={validatedAddress.community} />
 								<input type="hidden" name="kyng" value={validatedAddress.kyng || 'External'} />
-								<input
-									type="hidden"
-									name="addresspoint_geom"
-									value={`SRID=7844;POINT(${validatedData[0].geojson.coordinates[0]} ${validatedData[0].geojson.coordinates[1]})`}
-								/>
+
 								<div class="text-surface-500 text-xs">
 									<p>
 										© State Government of NSW and Spatial Services (DCS) {new Date().getFullYear()}.
@@ -229,13 +221,8 @@
 									<p class="ml-4">
 										Open Geo-coded National Address File (G-NAF) End User Licence Agreement.
 									</p>
-									<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted G-NAF licence attribution from the geocoder API; only URLs are linkified -->
-									{@html validatedData[0].geocoder_result.attribution.replace(
-										/(https?:\/\/[^\s]+)/g,
-										'<a href="$1" class="text-tertiary-600 hover:text-tertiary-800 underline" target="_blank" rel="noopener noreferrer">$1</a>'
-									)}
 								</div>
-								{#if validatedData[0].geocoder_result.matchQuality === 'fair' || (validatedData[0].matchcodes.localityName !== 'exact' && validatedData[0].matchcodes.localityName !== 'neighbour')}
+								{#if validatedData[0].status !== 200}
 									<button
 										type="button"
 										onclick={() => (validatedData = null)}

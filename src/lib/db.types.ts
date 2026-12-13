@@ -1381,6 +1381,16 @@ export type Database = {
 			};
 			property_geometry: {
 				Row: {
+					propid: number | null;
+					gnaf_pid: string | null;
+					address_site_pid: string | null;
+					cadids: number[] | null;
+					release_id: string | null;
+					reference_delivery_id: number | null;
+					snapshot_source: string | null;
+					custom_address_id: number | null;
+					access_points: unknown | null;
+					access_ways: unknown | null;
 					address_point: unknown;
 					created_at: string;
 					id: string;
@@ -1390,6 +1400,16 @@ export type Database = {
 					way_point: unknown;
 				};
 				Insert: {
+					propid?: number | null;
+					gnaf_pid?: string | null;
+					address_site_pid?: string | null;
+					cadids?: number[] | null;
+					release_id?: string | null;
+					reference_delivery_id?: number | null;
+					snapshot_source?: string | null;
+					custom_address_id?: number | null;
+					access_points?: unknown | null;
+					access_ways?: unknown | null;
 					address_point: unknown;
 					created_at?: string;
 					id: string;
@@ -1399,6 +1419,16 @@ export type Database = {
 					way_point: unknown;
 				};
 				Update: {
+					propid?: number | null;
+					gnaf_pid?: string | null;
+					address_site_pid?: string | null;
+					cadids?: number[] | null;
+					release_id?: string | null;
+					reference_delivery_id?: number | null;
+					snapshot_source?: string | null;
+					custom_address_id?: number | null;
+					access_points?: unknown | null;
+					access_ways?: unknown | null;
 					address_point?: unknown;
 					created_at?: string;
 					id?: string;
@@ -2499,16 +2529,20 @@ export type Database = {
 			cleanup_orphaned_attributes: { Args: never; Returns: number };
 			cleanup_orphaned_spatial_features: { Args: never; Returns: number };
 			create_property_for_user: {
-				Args: {
-					user_id: string;
-					var_principaladdresssiteoid: number;
-					var_search_address_street: string;
-					var_search_address_suburb: string;
-					var_valid_address_postcode: string;
-					var_valid_address_street: string;
-					var_valid_address_suburb: string;
-				};
-				Returns: undefined;
+				Args: { user_id: string; p_snapshot: Json };
+				Returns: string;
+			};
+			reference_custom_address: {
+				Args: { street: string; locality: string };
+				Returns: Json;
+			};
+			reference_address_area: {
+				Args: { geojson: Json };
+				Returns: Json;
+			};
+			prepare_reference_registration: {
+				Args: { p_email: string; p_snapshot: Json };
+				Returns: string;
 			};
 			custom_access_token_hook: { Args: { event: Json }; Returns: Json };
 			debug_jwt_claims: { Args: never; Returns: Json };

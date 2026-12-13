@@ -5,6 +5,8 @@ Design, testing, and setup docs for soc-dev. `docs/` is the source of truth for 
 
 ## Design (`design/`)
 
+- [reference-integration.md](design/reference-integration.md) — M9 address validation, trusted
+  property snapshots, consumer configuration, deployment order and local tests.
 - [database.md](design/database.md) — data model, RLS, JWT claims, RPCs, spatial schema, enums,
   KYNG areas, and address resolution.
 - [gis-mapping.md](design/gis-mapping.md) — GIS/mapping strategy + target architecture, the

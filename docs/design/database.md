@@ -428,11 +428,14 @@ Together, these provide a complete picture of the defense-in-depth security arch
 - SRID 7844 (GDA2020)
 - Used for map centering and boundary display
 
-**`create_property_for_user(...) → void`**
+**`create_property_for_user(user_id, p_snapshot) → uuid` (M9)**
 
-- Creates property and links to user
-- Parameters include validated GNAF address data
-- Triggers JWT claims refresh
+- Service-role-only consumer RPC, called by the server after authenticating the user.
+- Persists a versioned reference snapshot and links the property idempotently.
+- Browser roles cannot supply geometry or use the former local-copy creation signature.
+- Sign-up uses an email-bound, single-use registration token consumed by the auth trigger.
+- See [Remote reference integration](reference-integration.md) for configuration, provenance,
+  privileges and the coordinated migration/server deployment requirement.
 
 ### Spatial Features
 
@@ -452,34 +455,17 @@ Together, these provide a complete picture of the defense-in-depth security arch
 
 ### Address Validation
 
-**`check_gnaf_address_match(...) → Json`**
+The M9 server checks active `custom_address` exceptions first, then the reference
+project's exact `ref_api.match_address`. Local `reference_address_area` checks membership
+against the consumer's community/KYNG polygons. It does not call Geoscape, GURAS or
+`project_addresspoints`. Unknown/ambiguous matches, approximate points and overlapping
+memberships are not accepted for registration. LGA-wide matching remains available even
+when optional property geometry is outside the delivered scope.
 
-- Validates address against NSW GNAF dataset (Geoscape geocoder)
-- Used during property onboarding
-- Returns principaladdresssiteoid for property linkage
-
-#### Address resolution (source precedence)
-
-To locate an address, check the sources in order and stop at the first hit:
-
-1. **`public.custom_address`** — if found, use it.
-2. **`public.project_addresspoints`** — if found, use it.
-3. **Geoscape exact match** — `process_geoscape_geocoder_response(address_string text)`:
-   - `matchType: "exact"` → look up `propid` via the returned `cadastralIdentifier`.
-   - `matchType: "neighbour"` → treat as a validated address; look up `propid` via `cadastralIdentifier`.
-   - `matchType: "noMatch"` → the address cannot be located.
-4. **NSW SS `principaladdresssiteoid`** — `get_principaladdresssiteoid_from_cadastralidentifier(cadastral_identifier text)`; a valid integer proceeds, otherwise the lookup has failed.
-5. **NSW SS `AddressPoint`** — query the SSNSW `PropertyAddress` MapServer for the point geometry
-   and address strings, e.g.:
-
-   ```sql
-   SELECT * FROM http_get('https://maps.six.nsw.gov.au/arcgis/rest/services/sixmaps/PropertyAddress/MapServer/2/query?where='
-     || urlencode('AddressPoint.principaladdresssiteoid=4570028')
-     || '&outFields=' || urlencode('AddressPoint.principaladdresssiteoid,addressstring.address,addressstring.suburbname,addressstring.postcode')
-     || '&outSR=7844&f=geojson');
-   ```
-
-This decision tree checks multiple sources to find the most accurate location.
+The former `check_gnaf_address_match`, `get_addresspoint_from_address` and
+`get_validated_addresspoint_from_address` RPCs are retired from these flows and lose
+execution grants. Their historical definitions remain until later clean-up.
+See [Remote reference integration](reference-integration.md).
 
 ### Cached source geometry (provenance & refresh)
 
