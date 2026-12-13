@@ -29,3 +29,5 @@ vite.config.ts.timestamp-*
 # Claude
 .mcp.json
 .env*
+.agents/
+.claude/skills/
