@@ -20,7 +20,7 @@
 
 	// `data` is the validated address payload returned by both actions
 	// (validate success and signup failure echo it back). Cast bridges the
-	// server's nullable reference fields to the existing display-only APIData type.
+	// server's AddressValidationResponse (siteoid: string) to APIData (number).
 	const apiData = $derived(form?.data as unknown as APIData);
 
 	let message = $derived(page.url.searchParams.get('message') ?? '');

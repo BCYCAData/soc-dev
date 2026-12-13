@@ -29,7 +29,3 @@ vite.config.ts.timestamp-*
 # Claude
 .mcp.json
 .env*
-
-# modern-web-guidance agent skill (installed locally, not shared)
-**/.agents/skills/modern-web-guidance/
-**/.claude/skills/modern-web-guidance

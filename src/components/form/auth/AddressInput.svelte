@@ -10,8 +10,6 @@
 		required?: boolean;
 		value?: string;
 		className?: string;
-		minLength?: number;
-		maxLength?: number;
 		error?: string;
 		touched?: boolean;
 	}
@@ -24,8 +22,6 @@
 		required = false,
 		value = $bindable(''),
 		className = '',
-		minLength = undefined,
-		maxLength = undefined,
 		error = undefined,
 		touched = false
 	}: Props = $props();
@@ -35,15 +31,12 @@
 </script>
 
 <div>
-	<label class="label" for={id}>{placeholder}{required ? ' (required)' : ''}</label>
 	<input
 		{id}
 		{name}
 		{placeholder}
 		{autocomplete}
 		{required}
-		minlength={minLength}
-		maxlength={maxLength}
 		type="text"
 		class="address-input {className}"
 		class:border-error-500={hasError}

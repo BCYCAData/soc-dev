@@ -1,9 +1,4 @@
-import {
-	validationResult,
-	snapshot,
-	registrationClient,
-	ReferenceError
-} from '$lib/server/reference';
+import { PUBLIC_GEOSCAPE_ADDRESS_API_KEY } from '$env/static/public';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -53,16 +48,20 @@ export const actions: Actions = {
 		const searchaddresssuburb = String(formData.get('suburb')).toUpperCase();
 
 		try {
-			const { data: validationData, error: validationError } = await validationResult(
-				supabase,
-				searchaddressstreet,
-				searchaddresssuburb
+			const { data: validationData, error: validationError } = await supabase.rpc(
+				'get_addresspoint_from_address',
+				{
+					address_text: searchaddressstreet,
+					given_suburb: searchaddresssuburb,
+					out_srid_value: 7844,
+					api_key: PUBLIC_GEOSCAPE_ADDRESS_API_KEY
+				}
 			);
 
 			if (validationError) {
 				return fail(400, {
 					success: false,
-					message: validationError.message
+					message: 'Failed to validate address'
 				});
 			}
 
@@ -93,27 +92,15 @@ export const actions: Actions = {
 			return fail(401, { success: false, message: 'Authentication required' });
 		}
 		const formData = await request.formData();
-		let result;
-		try {
-			const registration = await snapshot(
-				supabase,
-				formData.get('streetaddress'),
-				formData.get('suburb')
-			);
-			result = await registrationClient().rpc('create_property_for_user', {
-				user_id: user.id,
-				p_snapshot: registration.snapshot
-			});
-		} catch (cause) {
-			return fail(cause instanceof ReferenceError ? cause.status : 503, {
-				success: false,
-				message:
-					cause instanceof ReferenceError
-						? cause.message
-						: 'Property registration is temporarily unavailable.'
-			});
-		}
-		const { error } = result;
+		const { error } = await supabase.rpc('create_property_for_user', {
+			user_id: user.id,
+			var_principaladdresssiteoid: Number(formData.get('principaladdresssiteoid')),
+			var_valid_address_street: String(formData.get('validaddressstreet')),
+			var_valid_address_suburb: String(formData.get('validaddresssuburb')),
+			var_valid_address_postcode: String(formData.get('validaddresspostcode')),
+			var_search_address_street: String(formData.get('streetaddress')),
+			var_search_address_suburb: String(formData.get('suburb'))
+		});
 
 		if (error) {
 			console.error('error', error);

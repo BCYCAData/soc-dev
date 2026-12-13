@@ -1,10 +1,3 @@
-> M9 update: address validation and property creation now use the manager's remote
-> reference API, retaining a versioned snapshot in `property_geometry`. Existing maps,
-> reports and fabric readers still use their local reference copies until later phases.
-> See [Remote reference integration](reference-integration.md) for the current contract
-> and consumer cutover requirements; the earlier caching analysis below records why
-> app-owned property snapshots remain local.
-
 # GIS / Mapping — Design & Implementation Strategy
 
 > **Status:** Draft for review · **Author:** audit + strategy pass · **Date:** 2026-06-26

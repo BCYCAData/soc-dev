@@ -66,9 +66,9 @@ export const admimHelpMessages = {
 			addresses: {
 				searhAddressHelp: 'This is the address that was checked for validity.',
 				validatedAddressHelp:
-					'This is the exact G-NAF address, or a curated address maintained by the site administrator.',
+					"This is the address from the NSW Government's GURAS Address Database that is attached to the property that was identified from the G-NAF address.",
 				gnafAddressHelp:
-					'This is the exact address from G-NAF. An exact address match does not verify that the address can receive mail.'
+					'This is the postal address from the Geocoded National Address File - (G-NAF) that most closely matches the search address.'
 			}
 		}
 	}

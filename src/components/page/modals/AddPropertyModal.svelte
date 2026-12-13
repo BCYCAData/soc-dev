@@ -2,12 +2,13 @@
 	/* eslint-disable @typescript-eslint/no-explicit-any -- dynamic form/table/API/map data */
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { tick } from 'svelte';
 	import { PUBLIC_CONTACT_EMAIL } from '$env/static/public';
+	import { checkStreetAddressString, checkSuburbString } from '$lib/utility';
 	import { toast } from '$stores/toaststore';
 	import Spinner from '$components/page/Spinner.svelte';
 	import MailtoButton from '$components/page/MailtoButton.svelte';
 	import AddressInput from '$components/form/auth/AddressInput.svelte';
+	import ValidationMessage from '$components/form/auth/ValidationMessage.svelte';
 	import type { ActionResult } from '@sveltejs/kit';
 	import { invalidateAll, goto } from '$app/navigation';
 
@@ -28,8 +29,10 @@
 	let streetaddress = $state('');
 	let suburb = $state('');
 	let error = $state<string | null>(null);
-	let errorSummary: HTMLDivElement;
 	let step = $state<'validate' | 'add'>('validate');
+
+	const canGoStreet = $derived(checkStreetAddressString(streetaddress));
+	const canGoSuburb = $derived(checkSuburbString(suburb));
 
 	let validationData = $state<ValidationResponse | null>(null);
 	let successMessage = $state<string | null>(null);
@@ -68,22 +71,16 @@
 					onClose();
 				}, 2000);
 			}
-		} else if (result.type === 'failure' || result.type === 'error') {
-			error =
-				result.type === 'failure'
-					? String(result.data?.message || 'Please try again.')
-					: result.error.message || 'Please try again.';
-			step = 'validate';
+		} else if ('error' in result) {
+			error = String(result.error);
 			toast.error('Failed to add property. Please check the form and try again.');
 			validationData = null;
 		}
-		if (error) {
-			await tick();
-			errorSummary?.focus();
-		}
 	}
 
-	const canGo = $derived(step === 'validate' || validationData?.status === 200);
+	const canGo = $derived(
+		step === 'validate' ? canGoStreet && canGoSuburb : validationData?.status === 200
+	);
 </script>
 
 <div
@@ -117,16 +114,14 @@
 			</div>
 		{/if}
 
-		<div bind:this={errorSummary} tabindex="-1" role="status" aria-live="polite" aria-atomic="true">
-			{#if error}
-				<div class="bg-error-100 text-error-700 mb-4 rounded-md p-4">
-					<p>{error}</p>
-					{#if error.includes('could not find this address')}
-						<MailtoButton href={mailtoUrl} />
-					{/if}
-				</div>
-			{/if}
-		</div>
+		{#if error}
+			<div class="bg-error-100 text-error-700 mb-4 rounded-md p-4">
+				<p>{error}</p>
+				{#if error.includes('could not find this address')}
+					<MailtoButton href={mailtoUrl} />
+				{/if}
+			</div>
+		{/if}
 
 		<form
 			action={step === 'validate' ? '?/validate' : '?/addproperty'}
@@ -134,11 +129,8 @@
 			use:enhance={() => {
 				loading = true;
 				return async ({ result }) => {
-					try {
-						await handleValidationResult(result);
-					} finally {
-						loading = false;
-					}
+					handleValidationResult(result);
+					loading = false;
 				};
 			}}
 			class="space-y-4"
@@ -150,11 +142,14 @@
 						name="streetaddress"
 						placeholder="Street Address"
 						autocomplete="street-address"
-						minLength={3}
-						maxLength={250}
 						required={true}
 						bind:value={streetaddress}
 					/>
+					{#if !canGoStreet && streetaddress.length > 0}
+						<ValidationMessage>
+							The address must have a number and not use abbreviations.
+						</ValidationMessage>
+					{/if}
 				</div>
 
 				<div>
@@ -163,11 +158,12 @@
 						name="suburb"
 						placeholder="Suburb"
 						autocomplete="address-level2"
-						minLength={1}
-						maxLength={100}
 						required={true}
 						bind:value={suburb}
 					/>
+					{#if !canGoSuburb && suburb.length > 0}
+						<ValidationMessage>The suburb must not have State or Postcode.</ValidationMessage>
+					{/if}
 				</div>
 			</div>
 

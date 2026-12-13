@@ -1,6 +1,6 @@
 import { error, fail, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { validationResult } from '$lib/server/reference';
+import { PUBLIC_GEOSCAPE_ADDRESS_API_KEY } from '$env/static/public';
 import { PERMISSIONS } from '$lib/constants/permissions';
 import { hasPermission } from '$lib/server/permissions';
 
@@ -27,25 +27,33 @@ export const actions: Actions = {
 		const formData = await request.formData();
 		const address = formData.get('address');
 		const suburb = formData.get('suburb');
-		const { data: validatedAddressData, error: validatedAddressDataError } = await validationResult(
-			supabase,
-			address,
-			suburb
+		const { data: validatedAddressData, error: validatedAddressDataError } = await supabase.rpc(
+			'get_validated_addresspoint_from_address',
+			{
+				address_text: address,
+				given_suburb: suburb,
+				out_srid_value: 7844,
+				api_key: PUBLIC_GEOSCAPE_ADDRESS_API_KEY
+			}
 		);
 
 		if (validatedAddressDataError) {
 			console.error('validatedAddressDataError', validatedAddressDataError);
-
+			if (validatedAddressDataError.message === 'canceling statement due to statement timeout') {
+				return fail(400, {
+					success: false,
+					message: 'The network is slow. Please tap `Validate Address` again.'
+				});
+			}
 			return fail(400, {
 				success: false,
-				message: validatedAddressDataError.message
+				message: 'Failed to validate address'
 			});
 		}
 		return {
 			success: true,
 			message: 'Address validated successfully',
-			data: validatedAddressData,
-			validatedAddressData
+			data: validatedAddressData
 		};
 	},
 
@@ -57,17 +65,16 @@ export const actions: Actions = {
 			});
 		}
 		const formData = await request.formData();
-		const { data: checked, error: checkedAddressError } = await validationResult(
-			supabase,
-			[formData.get('number'), formData.get('street'), formData.get('streetType')].join(' '),
-			formData.get('locality')
+		const { data: checkedAddressData, error: checkedAddressError } = await supabase.rpc(
+			'check_gnaf_address_match',
+			{
+				input_number: formData.get('number'),
+				input_street: formData.get('street'),
+				input_street_type: formData.get('streetType'),
+				input_locality: formData.get('locality'),
+				api_key: PUBLIC_GEOSCAPE_ADDRESS_API_KEY
+			}
 		);
-		const checkedAddressData = checked
-			? {
-					is_match: checked[0].address !== null && !checked[0].approximate,
-					geojson: { ...checked[0].geocoder_result, geometry: checked[0].geojson }
-				}
-			: null;
 
 		if (checkedAddressError) {
 			return fail(400, {
@@ -90,27 +97,14 @@ export const actions: Actions = {
 			});
 		}
 		const formData = await request.formData();
-		const { data: validated, error: validationError } = await validationResult(
-			supabase,
-			formData.get('address'),
-			formData.get('suburb')
-		);
-		if (validationError) return fail(503, { success: false, message: validationError.message });
-		const address = validated[0];
-		if (address.status !== 200 || !address.addresspoint_geom) {
-			return fail(400, {
-				success: false,
-				message: 'Please validate an eligible address before saving.'
-			});
-		}
 		const addressData = {
-			address: `${address.validaddressstreet} ${address.validaddresssuburb}`,
-			community: address.community,
-			principaladdresssiteoid: address.principaladdresssiteoid,
-			kyng: address.kyng,
-			suburb: address.validaddresssuburb,
-			postcode: address.validaddresspostcode,
-			addresspoint_geom: address.addresspoint_geom
+			address: formData.get('address') + ' ' + formData.get('suburb'),
+			community: formData.get('community'),
+			principaladdresssiteoid: Number(formData.get('principaladdresssiteoid')) || null,
+			kyng: formData.get('kyng'),
+			suburb: formData.get('suburb'),
+			postcode: formData.get('postcode'),
+			addresspoint_geom: formData.get('addresspoint_geom')
 		};
 
 		const id = formData.get('id');
