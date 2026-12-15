@@ -13,6 +13,18 @@ jobs:
   quality:
     name: Lint, typecheck & build
     runs-on: ubuntu-latest
+    # Placeholders for every $env/static variable the app imports, so svelte-check and
+    # vite build can resolve them. CI never talks to these services; the real values
+    # live only in Vercel and local .env files.
+    env:
+      PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      PRIVATE_SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+      PUBLIC_GEOSCAPE_ADDRESS_API_KEY: placeholder
+      PUBLIC_GEOSCAPE_GNAF_TILES_API_KEY: placeholder
+      PUBLIC_CONTACT_EMAIL: ci@example.invalid
+      PUBLIC_PRODUCTION_URL: https://example.invalid
+      EDGE_CONFIG: https://edge-config.vercel.com/ecfg_placeholder?token=placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
       # `supabase start` applies every migration in supabase/migrations to a fresh PG17
       # Supabase image. If any migration fails to apply, this step fails the build — the
       # same forward-only validation we run locally. Non-DB services are excluded for speed.
