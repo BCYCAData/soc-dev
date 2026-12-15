@@ -14,9 +14,11 @@
 	let { href, children }: Props = $props();
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass a resolve()d href -->
 <a
 	{href}
 	class="preset-filled-secondary-500 flex min-h-24 items-center justify-center rounded-lg p-6 text-center text-lg font-semibold shadow transition-shadow hover:shadow-lg"
 >
 	{@render children?.()}
 </a>
+<!-- eslint-enable svelte/no-navigation-without-resolve -->

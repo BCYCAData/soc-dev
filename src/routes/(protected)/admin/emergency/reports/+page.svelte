@@ -78,6 +78,7 @@
 						{classText}
 						bind:selectedStreet
 					/>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- streetReportHref is built with resolve() -->
 					<a
 						href={streetReportHref}
 						aria-disabled={!streetReportHref}
@@ -86,6 +87,7 @@
 					>
 						Generate Report
 					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</div>
 			</form>
 		</Tabs.Panel>
@@ -105,6 +107,7 @@
 						bind:targetValues={selectedPropertyIds}
 					/>
 					<pre>{JSON.stringify(selectedPropertyIds, null, 2)}</pre>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- propertyReportHref is built with resolve() -->
 					<a
 						href={propertyReportHref}
 						aria-disabled={!propertyReportHref}
@@ -113,6 +116,7 @@
 					>
 						Generate Report
 					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</div>
 			</form>
 		</Tabs.Panel>
