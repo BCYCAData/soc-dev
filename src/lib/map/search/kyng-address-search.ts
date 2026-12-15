@@ -43,11 +43,7 @@ function geometryBounds(
 
 	function visit(coords: unknown) {
 		if (!Array.isArray(coords)) return;
-		if (
-			coords.length >= 2 &&
-			typeof coords[0] === 'number' &&
-			typeof coords[1] === 'number'
-		) {
+		if (coords.length >= 2 && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
 			const lng = coords[0];
 			const lat = coords[1];
 			if (lat < minLat) minLat = lat;
@@ -83,7 +79,11 @@ function collectionFeatures(collection: FeatureCollection): GeoJSON.Feature[] {
 	return collection.features;
 }
 
-function addAddressLookup(map: Map<string, PropertyRecord[]>, value: string, property: PropertyRecord) {
+function addAddressLookup(
+	map: Map<string, PropertyRecord[]>,
+	value: string,
+	property: PropertyRecord
+) {
 	const key = normalizeAddress(value);
 	if (!key) return;
 	const existing = map.get(key) ?? [];
@@ -162,13 +162,15 @@ export function buildKyngAddressSearchEntries({
 		const addressPointOid = getAddressPointOid(properties);
 		const oid = getOid(properties);
 		const matched =
-			(oid ? byOid.get(oid) : undefined) ??
-			(byAddress.get(normalizeAddress(label)) ?? [])[0];
+			(oid ? byOid.get(oid) : undefined) ?? (byAddress.get(normalizeAddress(label)) ?? [])[0];
 		if (!matched) continue;
 
-		const keywords = [matched.address, houseNumber, ...matched.alternate, ...matched.secondary].filter(
-			Boolean
-		);
+		const keywords = [
+			matched.address,
+			houseNumber,
+			...matched.alternate,
+			...matched.secondary
+		].filter(Boolean);
 		entries.push({
 			id: `kyng-address-${matched.id}-${addressPointOid || index}`,
 			label: label || matched.address,

@@ -144,7 +144,9 @@ export const kyngWayPointsLayer: LayerConfig = {
 	display: {
 		defaultVisible: true,
 		scaleLineMaxMeters: 105,
-		legendSymbol: { point: { radius: 3, fillColor: 'red', color: 'black', weight: 1, fillOpacity: 1 } }
+		legendSymbol: {
+			point: { radius: 3, fillColor: 'red', color: 'black', weight: 1, fillOpacity: 1 }
+		}
 	}
 };
 
